@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Klasifikasi Kelayakan Air Minum</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>.bg{background-image:url('{{ url_for("static", filename=bg_file) if bg_file else "" }}')}</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+
+<main class="wrap">
+  <header class="hero">
+    <svg class="drop" viewBox="0 0 48 64" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#9be7ff"/><stop offset="1" stop-color="#1b8fd0"/></linearGradient></defs>
+      <path d="M24 2C24 2 4 26 4 41a20 20 0 0 0 40 0C44 26 24 2 24 2z" fill="url(#g)"/>
+      <path d="M14 40a10 10 0 0 0 8 10" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <h1>Klasifikasi Kelayakan Air Minum</h1>
+    <p>Masukkan hasil pengujian sembilan parameter air. Model akan memprediksi apakah air tersebut layak untuk diminum atau tidak.</p>
+  </header>
+
+  <section class="card">
+    {% if errors %}
+    <div class="alert err" role="alert"><strong>Periksa kembali isian Anda!</strong>
+      <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('predict_form') }}" novalidate autocomplete="off">
+      <div class="grid">
+        {% for k in features %}
+        <label class="field{{ ' bad' if k in bad else '' }}">
+          <span class="name">{{ labels[k][0] }}{% if labels[k][1] %} <small>{{ labels[k][1] }}</small>{% endif %}</span>
+          <input type="text" inputmode="decimal" name="{{ k }}" value="{{ values.get(k, '') }}"
+                 placeholder="contoh: {{ examples[k] }}" aria-invalid="{{ 'true' if k in bad else 'false' }}" required>
+          <em>{{ hints[k] }} · rentang data {{ '%g' % ranges[k][0] }} – {{ '%g' % ranges[k][2] }}</em>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Prediksi kelayakan</button>
+        <a class="ghost" href="{{ url_for('index') }}">Kosongkan</a>
+      </div>
+    </form>
+
+    {% if result %}
+    <div id="hasil" class="result {{ 'ok' if result.label else 'no' }}" role="status">
+      <div class="badge">{{ '✓' if result.label else '✕' }}</div>
+      <div class="rtext">
+        <h2>{{ result.text }}</h2>
+        <p>Probabilitas layak minum <strong>{{ result.percent }}%</strong> <span>(ambang keputusan 50%)</span></p>
+        <div class="meter"><i style="width: {{ result.percent }}%"></i><b style="left: 50%"></b></div>
+      </div>
+    </div>
+    {% endif %}
+    {% if warnings %}
+    <div class="alert warn"><strong>Catatan</strong>
+      <ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>
+    {% endif %}
+  </section>
+
+  <p class="foot">Aplikasi ini hanya untuk keperluan akademik. Hasil prediksi tidak mengganti uji laboratorium resmi.</p>
+</main>
+
+<script>
+  var h = document.getElementById('hasil');
+  if (h) { h.scrollIntoView({behavior: 'smooth', block: 'center'}); }
+</script>
+</body>
+</html>
